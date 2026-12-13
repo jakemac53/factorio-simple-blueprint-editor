@@ -305,8 +305,18 @@ function M.ensure_sandbox(origin_force)
       active_tech_name = nil,
       instant_build = true,
       requester_chests = {},
+      paused = false,
+      paused_entities = {},
+      paused_trains = {},
+      saved_freeze_daytime = nil,
     }
     storage.sandboxes[origin_force.name] = sandbox
+  else
+    if sandbox.paused == nil then
+      sandbox.paused = false
+    end
+    sandbox.paused_entities = sandbox.paused_entities or {}
+    sandbox.paused_trains = sandbox.paused_trains or {}
   end
 
   storage.sandbox_surfaces[sandbox.surface_name] = origin_force.name
@@ -355,22 +365,142 @@ function M.ensure_sandbox(origin_force)
   M.sync_bonuses(origin_force, sandbox_force)
   sandbox_force.chart(surface, { { -200, -200 }, { 200, 200 } })
   M.refresh_surface_visibility()
-  M.ensure_active_research(sandbox)
+  if not sandbox.paused then
+    M.ensure_active_research(sandbox)
+  end
 
   return sandbox, surface, sandbox_force
+end
+
+--- Return true if at least one connected player is currently on `sandbox`'s surface.
+--- @param sandbox table?
+--- @return boolean
+function M.has_active_players(sandbox)
+  if not sandbox then
+    return false
+  end
+  for _, player in pairs(game.connected_players) do
+    if player.valid and player.surface.name == sandbox.surface_name then
+      return true
+    end
+  end
+  return false
+end
+
+--- Pause all simulation activity on `sandbox` while no players are viewing it.
+--- @param sandbox table?
+function M.pause_sandbox(sandbox)
+  if not sandbox or sandbox.paused then
+    return
+  end
+
+  sandbox.paused = true
+  sandbox.paused_entities = {}
+  sandbox.paused_trains = {}
+
+  local surface = game.get_surface(sandbox.surface_name)
+  if surface and surface.valid then
+    for _, entity in pairs(surface.find_entities()) do
+      if entity.valid and entity.is_updatable and not entity.disabled_by_script then
+        entity.disabled_by_script = true
+        if entity.disabled_by_script then
+          sandbox.paused_entities[#sandbox.paused_entities + 1] = entity
+        end
+      end
+    end
+
+    for _, train in pairs(game.train_manager.get_trains({ surface = surface })) do
+      if train.valid and not train.manual_mode then
+        sandbox.paused_trains[train.id] = train
+        train.manual_mode = true
+        train.speed = 0
+      end
+    end
+
+    sandbox.saved_freeze_daytime = surface.freeze_daytime
+    surface.freeze_daytime = true
+  end
+
+  local sandbox_force = game.forces[sandbox.sandbox_force_name]
+  if sandbox_force and sandbox_force.valid then
+    sandbox_force.disable_research()
+  end
+end
+
+--- Resume all previously paused entities, trains, and research on `sandbox`.
+--- @param sandbox table?
+function M.resume_sandbox(sandbox)
+  if not sandbox or not sandbox.paused then
+    return
+  end
+
+  sandbox.paused = false
+
+  if sandbox.paused_entities then
+    for _, entity in ipairs(sandbox.paused_entities) do
+      if entity and entity.valid then
+        entity.disabled_by_script = false
+      end
+    end
+    sandbox.paused_entities = {}
+  end
+
+  if sandbox.paused_trains then
+    for _, train in pairs(sandbox.paused_trains) do
+      if train and train.valid then
+        train.manual_mode = false
+      end
+    end
+    sandbox.paused_trains = {}
+  end
+
+  local surface = game.get_surface(sandbox.surface_name)
+  if surface and surface.valid and sandbox.saved_freeze_daytime ~= nil then
+    surface.freeze_daytime = sandbox.saved_freeze_daytime
+  end
+  sandbox.saved_freeze_daytime = nil
+
+  local sandbox_force = game.forces[sandbox.sandbox_force_name]
+  if sandbox_force and sandbox_force.valid then
+    sandbox_force.enable_research()
+    M.ensure_active_research(sandbox)
+  end
+end
+
+--- Pause or resume `sandbox` based on whether any connected players are inside it.
+--- @param sandbox table?
+function M.update_sandbox_pause_state(sandbox)
+  if not sandbox then
+    return
+  end
+  if M.has_active_players(sandbox) then
+    M.resume_sandbox(sandbox)
+  else
+    M.pause_sandbox(sandbox)
+  end
+end
+
+--- Re-evaluate pause state across all sandboxes.
+function M.update_all_pause_states()
+  M.init_storage()
+  for _, sandbox in pairs(storage.sandboxes) do
+    M.update_sandbox_pause_state(sandbox)
+  end
 end
 
 --- Keep sandbox research looping cleanly without completing or affecting the real force.
 function M.tick_research_isolation()
   M.init_storage()
   for _, sandbox in pairs(storage.sandboxes) do
-    local sandbox_force = game.forces[sandbox.sandbox_force_name]
-    if sandbox_force and sandbox_force.valid then
-      local current = sandbox_force.current_research
-      if current and current.valid then
-        local threshold = (current.research_unit_count <= 20) and 0.50 or 0.90
-        if sandbox_force.research_progress >= threshold then
-          sandbox_force.research_progress = 0
+    if not sandbox.paused then
+      local sandbox_force = game.forces[sandbox.sandbox_force_name]
+      if sandbox_force and sandbox_force.valid then
+        local current = sandbox_force.current_research
+        if current and current.valid then
+          local threshold = (current.research_unit_count <= 20) and 0.50 or 0.90
+          if sandbox_force.research_progress >= threshold then
+            sandbox_force.research_progress = 0
+          end
         end
       end
     end
@@ -466,6 +596,8 @@ function M.clear_sandbox_surface(sandbox)
     end
   end
   sandbox.requester_chests = {}
+  sandbox.paused_entities = {}
+  sandbox.paused_trains = {}
 
   for chunk in surface.get_chunks() do
     if surface.is_chunk_generated({ chunk.x, chunk.y }) then
@@ -521,6 +653,7 @@ function M.enter_editor(player)
 
   player.force = sandbox_force
   player.teleport(state.last_editor_position or { x = 0, y = 0 }, surface)
+  M.resume_sandbox(sandbox)
   player.cheat_mode = true
 
   state.in_editor = true
@@ -578,6 +711,7 @@ function M.exit_editor(player)
   player.cheat_mode = restore_cheat
   state.in_editor = false
   player.set_shortcut_toggled("bpb-toggle-editor", false)
+  M.update_sandbox_pause_state(state.origin_force_name and storage.sandboxes[state.origin_force_name])
 end
 
 --- Guard against unexpected surface exits (e.g. another mod teleporting the player).
@@ -599,6 +733,7 @@ function M.on_player_changed_surface(player)
     state.in_editor = false
     player.set_shortcut_toggled("bpb-toggle-editor", false)
   end
+  M.update_all_pause_states()
 end
 
 return M

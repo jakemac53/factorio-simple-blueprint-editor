@@ -44,6 +44,7 @@ script.on_configuration_changed(function()
   end
   sandbox.refresh_surface_visibility()
   requester.rebuild_all()
+  sandbox.update_all_pause_states()
   refresh_all_players()
 end)
 
@@ -62,6 +63,11 @@ script.on_event(defines.events.on_player_joined_game, function(event)
     player.set_shortcut_toggled("bpb-toggle-editor", state.in_editor and true or false)
     gui.refresh_all(player)
   end
+  sandbox.update_all_pause_states()
+end)
+
+script.on_event(defines.events.on_player_left_game, function()
+  sandbox.update_all_pause_states()
 end)
 
 script.on_event(defines.events.on_player_changed_surface, function(event)

@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.1.1
+Date: 2026-12-13
+  Features:
+    - Automatically pause all entities, trains, research, daytime, and mod tick updates on the blueprint editor surface whenever no players are inside it, and resume automatically upon re-entering.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.0
 Date: 2026-12-13
   Features:

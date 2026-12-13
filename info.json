@@ -1,11 +1,11 @@
 {
   "name": "simple-blueprint-editor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": "Simple Blueprint Editor",
   "author": "jakemac53",
   "contact": "https://github.com/jakemac53/factorio-simple-blueprint-editor/issues",
   "homepage": "https://github.com/jakemac53/factorio-simple-blueprint-editor",
-  "description": "Toggle into an isolated blueprint testing surface from the shortcut bar (Shift + B) with zero setup. Requester chests automatically stay stocked with whatever they request (including quality and circuit-set requests) so your blueprints never need infinity-chest swaps. Labs run live on any chosen technology without counting toward your real game's research, ghosts/modules/upgrades build instantly, and you can paint water, oil, lava, and ores directly across vanilla, Space Age, and modded worlds.",
+  "description": "Toggle into an isolated blueprint testing surface from the shortcut bar (Shift + B) with zero setup. Requester chests automatically stay stocked with whatever they request (including quality and circuit-set requests) so your blueprints never need infinity-chest swaps. Labs run live on any chosen technology without counting toward your real game's research, ghosts/modules/upgrades build instantly, you can paint water, oil, lava, and ores directly across vanilla, Space Age, and modded worlds, and the editor surface automatically pauses whenever nobody is inside it.",
   "factorio_version": "2.1",
   "dependencies": ["base >= 2.1.0"]
 }

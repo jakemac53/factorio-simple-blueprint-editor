@@ -92,7 +92,7 @@ end
 function M.tick_all()
   sandbox.init_storage()
   for _, sb in pairs(storage.sandboxes) do
-    if sb.requester_chests then
+    if not sb.paused and sb.requester_chests then
       for unit_number, chest in pairs(sb.requester_chests) do
         if chest and chest.valid then
           M.refill_chest(chest)

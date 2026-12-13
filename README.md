@@ -9,6 +9,7 @@ A lightweight Factorio 2.1 mod that gives you an isolated blueprint testing surf
 - **Direct Water, Oil & Resource Painting:** Paint water, deepwater, lava, Space Age ocean liquids, crude oil, and any vanilla or modded ore patch directly onto the lab floor using the **Resources & Water** brush, with configurable ore richness and infinite yield presets. Shift-drag or right-drag to erase back to clean lab tiles.
 - **Instant Blueprint Building:** Ghosts, tile ghosts, module/fuel requests (`item-request-proxy`), upgrades, and deconstruction finish instantaneously while **Instant build** is enabled.
 - **Zero Modded Entities in Blueprints:** Your blueprints only contain standard entities—no custom editor loaders or special chests left behind.
+- **Auto-Pauses When Closed:** As soon as no players are on the editor surface, all machines, belts, inserters, labs, bots, trains, daytime, and mod tick updates automatically pause so your test builds consume virtually zero UPS during normal play, and resume right where they left off when you return.
 - **Completely Isolated Surface:** The editor surface is hidden from Remote View on your real force, ignores planetary surface conditions so you can prototype builds from any planet, and inherits your real force's inserter/belt/lab/productivity bonuses while keeping all recipes and qualities unlocked.
 
 ## How to Use
