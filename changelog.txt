@@ -1,0 +1,9 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-12-13
+  Features:
+    - Added a toggleable isolated blueprint editor surface via the shortcut bar or Shift + B.
+    - Requester chests on the editor surface automatically stay stocked with their requested items and qualities.
+    - Labs run live against any chosen technology on an isolated sandbox force without counting toward real game research.
+    - Added instant ghost revival, module/fuel proxy fulfillment, upgrades, and deconstruction (toggleable).
+    - Added a Resource & Water Placer palette to paint water, liquids, crude oil, and ore patches directly onto the editor surface.
